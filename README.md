@@ -73,6 +73,4 @@ docs/         diagrams and report
 - Reviewer dashboard for the quarantine queue
 - Bloom filter pre-check for faster rejection
 
-## License
 
-MIT
