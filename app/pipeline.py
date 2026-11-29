@@ -3,11 +3,13 @@ try:
     from .storage import add_record
     from .validation import validate
     from .audit import log_decision
+    from .near_duplicates import classify, find_closest
 except ImportError:  # pragma: no cover - supports script execution from app/
     from duplicates import find_exact_duplicate
     from storage import add_record
     from validation import validate
     from audit import log_decision
+    from near_duplicates import classify, find_closest
 
 
 def process_record(conn, record: dict) -> dict:
@@ -20,7 +22,28 @@ def process_record(conn, record: dict) -> dict:
 
     match_id = find_exact_duplicate(conn, record["email"])
     if match_id:
-        return {"verdict": "REDUNDANT", "reasons": ["email already stored"], "matched_id": match_id}
+        return {
+            "verdict": "REDUNDANT",
+            "reasons": ["email already stored"],
+            "matched_id": match_id,
+        }
+
+    near_id, near_score = find_closest(
+        conn, record["name"], record["email"], record.get("phone")
+    )
+    band = classify(near_score)
+    if band == "REDUNDANT_NEAR":
+        return {
+            "verdict": "REDUNDANT_NEAR",
+            "reasons": [f"similarity {near_score}"],
+            "matched_id": near_id,
+        }
+    if band == "REVIEW":
+        return {
+            "verdict": "REVIEW",
+            "reasons": [f"possible duplicate, similarity {near_score}"],
+            "matched_id": near_id,
+        }
 
     add_record(conn, record["name"], record["email"], record.get("phone"))
     return {"verdict": "UNIQUE", "reasons": ["verified and new"]}

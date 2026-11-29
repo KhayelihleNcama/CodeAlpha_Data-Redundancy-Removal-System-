@@ -18,7 +18,7 @@ def log_decision(conn, record: dict, result: dict):
             (
                 verdict,
                 reasons_text,
-                result.get("match_id"),
+                result.get("matched_id", result.get("match_id")),
                 record.get("email"),
             ),
         )
