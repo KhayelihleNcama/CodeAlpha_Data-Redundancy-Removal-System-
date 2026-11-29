@@ -1,9 +1,11 @@
-name,email,phone
-Nomsa Dlamini,nomsa.dlamini@acme.co.za,0825550201
-Peter Naidoo,peter.naidoo@gmail.com,0825550202
-NOMSA DLAMINI,Nomsa.Dlamini@ACME.co.za,
-Peter Naidoo,peter.naidoo+work@gmail.com,0825550202
-Test,test@test.com,1111111
-Ayanda Khumalo,ayanda@@mail,0825550203
-Zanele Mbeki,zanele.mbeki@acme.co.za,
-Sipho Zulu,sipho.zulu@acme.co.za,0825550104
+name_a,email_a,phone_a,name_b,email_b,phone_b,is_duplicate
+John Smith,john@example.com,0821234567,john  SMITH,john@example.com,082 123 4567,1
+John Smith,john@example.com,0821234567,Smith John,john@example.com,+27821234567,1
+Thabo Mokoena,thabo@mail.com,0731112222,Tabo Mokoena,thabo@mail.com,0731112222,1
+Sipho Dlamini,sipho.d@mail.com,,Sipho Dlamini,sipho.d@mail.com,0841112233,1
+Anna Botha,anna@x.com,0829998888,Ana Botha,anna@x.com,0829998888,1
+John Smith,john@example.com,0821234567,John Smith,john.smith@other.com,0731112222,0
+Sarah Naidoo,sarah@a.com,0821110000,Sarah Naidoo,s.naidoo@b.com,0832220000,0
+Peter Jones,peter@x.com,0825550000,Paul Jones,paul@x.com,0825551111,0
+Lerato Khumalo,lerato@x.com,0711234567,Lebo Khumalo,lebo@y.com,0719876543,0
+Mary Adams,mary@x.com,0821230000,Mark Adams,mark@x.com,0821239999,0
