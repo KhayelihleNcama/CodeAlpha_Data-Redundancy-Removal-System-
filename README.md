@@ -37,15 +37,6 @@ Upload / API -> Queue -> Validation + Dedup workers -> Database
 
 Stack (edit to match yours): Python, AWS (SQS, Lambda or containers, RDS PostgreSQL).
 
-## Getting started
-
-```bash
-git clone https://github.com/<your-username>/<repo-name>.git
-cd <repo-name>
-pip install -r requirements.txt
-cp .env.example .env      # add your database credentials
-python -m app.main
-```
 
 ## Usage
 
