@@ -1,11 +1,10 @@
-
 # Data Redundancy Removal System
 
-A cloud-based pipeline that validates incoming data, classifies it as **unique**, **redundant**, or **false positive**, and appends only verified, unique records to the database.
+A cloud-based pipeline that validates incoming data, classifies it as **unique**, **redundant** or **false positive**, and appends only verified, unique records to the database.
 
 ## Why this project
 
-Duplicate records waste storage, slow queries and corrupt reports. Simple exact-match checks miss messy near-duplicates ("K. Ncama, 33 Hermitage St" vs "Khayelihle Ncama, 33 Hermitage Street") and can wrongly reject look-alike records that are genuinely different. This system handles both cases.
+Duplicate records waste storage, slow queries and corrupt reports. Simple exact-match checks miss messy near-duplicates ("J. Smith, 12 Main St" vs "John Smith, 12 Main Street") and can wrongly reject look-alike records that are genuinely different. This system handles both cases.
 
 ## Features
 
@@ -15,7 +14,7 @@ Duplicate records waste storage, slow queries and corrupt reports. Simple exact-
 - Fuzzy matching (Jaro-Winkler / Levenshtein) across multiple fields
 - Three-way classification with a manual-review queue for uncertain matches
 - Database-level unique constraint, so duplicates are blocked even under concurrent writes
-- Audit log of every accepted, rejected, and quarantined record, with reasons
+- Audit log of every accepted, rejected and quarantined record, with reasons
 
 ## Classification
 
@@ -30,14 +29,32 @@ Default thresholds: score > 0.95 redundant, < 0.70 unique, between goes to revie
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    A[Upload / API] --> B[Queue]
-    B --> C[Validation + Dedup workers]
-    C -->|unique, verified| D[(Database)]
-    C -->|uncertain| E[Quarantine table]
-    C -->|every decision| F[Audit log]
 ```
+Upload / API -> Queue -> Validation + Dedup workers -> Database
+                                  |                        |
+                           Quarantine table          Audit log
+```
+
+Stack (edit to match yours): Python, AWS (SQS, Lambda or containers, RDS PostgreSQL).
+
+## Getting started
+
+```bash
+git clone https://github.com/<your-username>/<repo-name>.git
+cd <repo-name>
+pip install -r requirements.txt
+cp .env.example .env      # add your database credentials
+python -m app.main
+```
+
+## Usage
+
+```bash
+curl -X POST http://localhost:8000/records \
+  -H "Content-Type: application/json" \
+  -d '{"name": "John Smith", "address": "12 Main Street", "email": "john@example.com"}'
+```
+
 Example response:
 
 ```json
@@ -73,4 +90,6 @@ docs/         diagrams and report
 - Reviewer dashboard for the quarantine queue
 - Bloom filter pre-check for faster rejection
 
+## License
 
+MIT
