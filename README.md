@@ -1,86 +1,55 @@
-# Data Redundancy Removal System
-
-A cloud-based pipeline that validates incoming data, classifies it as **unique**, **redundant** or **false positive**, and appends only verified, unique records to the database.
-
-## Why this project
-
-Duplicate records waste storage, slow queries and corrupt reports. Simple exact-match checks miss messy near-duplicates ("J. Smith, 12 Main St" vs "John Smith, 12 Main Street") and can wrongly reject look-alike records that are genuinely different. This system handles both cases.
-
 ## Features
 
-- Schema and format validation (required fields, emails, phones, dates)
-- Normalization (case, whitespace, abbreviations, date formats)
-- Fast exact-match detection using SHA-256 fingerprints
-- Fuzzy matching (Jaro-Winkler / Levenshtein) across multiple fields
-- Three-way classification with a manual-review queue for uncertain matches
-- Database-level unique constraint, so duplicates are blocked even under concurrent writes
-- Audit log of every accepted, rejected and quarantined record, with reasons
+- Validation of name, email and phone, so junk is rejected before it reaches the database
+- Exact-duplicate detection using a SHA-256 fingerprint of the normalized email
+- Near-duplicate detection (typos such as "Thandy" vs "Thandi") using a similarity score
+- A safety rule that stops two genuinely different people from being merged
+- An audit log of every decision, with the reasons
+- A CSV loader and a REST API (FastAPI) as ways to submit records
 
-## Classification
+## How it works
 
-| Class | Meaning | Action |
+Every record passes through the same four checks, cheapest first. The first check that fails decides the verdict.
+
+```mermaid
+flowchart TD
+    A["Incoming record (API or CSV)"] --> B{"1. Valid?"}
+    B -- "no" --> X["FALSE_POSITIVE: rejected"]
+    B -- "yes" --> C{"2. Same email already stored?"}
+    C -- "yes" --> Y["REDUNDANT: rejected"]
+    C -- "no" --> D{"3. Very similar to a stored record?"}
+    D -- "yes" --> Z["REDUNDANT_NEAR: rejected"]
+    D -- "no" --> E["4. Insert into database: UNIQUE"]
+    X --> L[("ingestion_log")]
+    Y --> L
+    Z --> L
+    E --> L
+```
+
+| Verdict | Meaning | Stored? |
 |---|---|---|
-| Unique | No match found | Insert |
-| Redundant | Same real-world record | Reject, log |
-| False positive | Looked like a duplicate but is distinct | Insert |
-| Uncertain | Score in the gray zone | Quarantine for review |
+| UNIQUE | Valid and new | Yes |
+| REDUNDANT | Same email already stored | No |
+| REDUNDANT_NEAR | Similarity of 0.88 or more to a stored record | No |
+| FALSE_POSITIVE | Invalid or junk data, such as a fake name or malformed email | No |
 
-Default thresholds: score > 0.95 redundant, < 0.70 unique, between goes to review. These are configurable and were tuned using the evaluation below.
+Every verdict, including rejections, is written to `ingestion_log` with its reasons.
 
 ## Architecture
 
-```
-Upload / API -> Queue -> Validation + Dedup workers -> Database
-                                  |                        |
-                           Quarantine table          Audit log
-```
+The code is split into layers. Each layer only talks to the one below it.
 
-Stack (edit to match yours): Python, AWS (SQS, Lambda or containers, RDS PostgreSQL).
+| Layer | Files | Job |
+|---|---|---|
+| Entry points | `api.py`, `loader.py` | Receive records from the API or a CSV file |
+| Orchestration | `pipeline.py` | Runs the four checks in order and returns the verdict |
+| Checks | `validation.py`, `fingerprint.py`, `duplicates.py`, `near_duplicates.py` | One small function per question |
+| Data access | `db.py`, `storage.py`, `audit.py` | Connect, insert, and write the log |
+| Storage | PostgreSQL | Records table, log table, unique constraint |
 
+### Design decisions
 
-## Usage
-
-```bash
-curl -X POST http://localhost:8000/records \
-  -H "Content-Type: application/json" \
-  -d '{"name": "John Smith", "address": "12 Main Street", "email": "john@example.com"}'
-```
-
-Example response:
-
-```json
-{ "status": "rejected", "class": "redundant", "matched_id": 4821, "score": 0.97 }
-```
-
-## Evaluation
-
-Tested on a synthetic dataset of 10,000 records containing exact duplicates, messy near-duplicates and look-alike non-duplicates.
-
-| Metric | Result |
-|---|---|
-| Precision | _fill in_ |
-| Recall | _fill in_ |
-| F1 score | _fill in_ |
-| Concurrency test (50 parallel identical requests) | _1 row stored_ |
-
-Also include: a threshold-versus-accuracy graph and a confusion matrix.
-
-## Project structure
-
-```
-app/          validation, normalization, matching, classification
-db/           schema and migrations
-tests/        unit, accuracy and concurrency tests
-data/         sample and synthetic datasets
-docs/         diagrams and report
-```
-
-## Roadmap
-
-- Blocking/indexing to speed up fuzzy matching on very large datasets
-- Reviewer dashboard for the quarantine queue
-- Bloom filter pre-check for faster rejection
-
-## License
-
-MIT
+- **Cheapest check first.** Validation needs no database, the exact check is one lookup, and the near check scans the table, so it runs only for records that survive the first two.
+- **The database has the last word.** A unique constraint on the fingerprint blocks duplicates even if two requests arrive at the same moment.
+- **Safety rule.** If two records have a different email *and* a different phone, they are treated as different people, however similar the names are.
+- **Everything is logged.** Nothing is dropped silently.
