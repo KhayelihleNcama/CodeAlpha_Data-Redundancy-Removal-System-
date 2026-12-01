@@ -1,3 +1,5 @@
+﻿from pathlib import Path
+from fastapi.responses import FileResponse
 from typing import Optional
 
 from fastapi import FastAPI
@@ -29,6 +31,8 @@ def add_record_endpoint(rec: RecordIn):
         return process_and_log(conn, rec.model_dump())
     finally:
         conn.close()
+
+
 @app.get("/log")
 def get_log(limit: int = 20):
     keys = ["id", "created_at", "verdict", "reasons", "matched_id", "email"]
@@ -44,3 +48,12 @@ def get_log(limit: int = 20):
     finally:
         conn.close()
     return [dict(zip(keys, row)) for row in rows]
+
+
+
+STATIC = Path(__file__).parent / "static"
+
+
+@app.get("/")
+def home():
+    return FileResponse(STATIC / "index.html")
