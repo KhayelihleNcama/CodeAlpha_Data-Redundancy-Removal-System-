@@ -14,5 +14,34 @@
     <button type="submit">Check record</button>
   </form>
   <p id="result"></p>
+
+  <script>
+    const form = document.getElementById("record-form");
+    const result = document.getElementById("result");
+
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+
+      const record = {
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value
+      };
+      const phone = document.getElementById("phone").value;
+      if (phone) { record.phone = phone; }
+
+      const response = await fetch("/records", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(record)
+      });
+
+      if (!response.ok) {
+        result.textContent = "Server error: " + response.status;
+        return;
+      }
+      const data = await response.json();
+      result.textContent = data.verdict + " - " + data.reasons.join(", ");
+    });
+  </script>
 </body>
 </html>
